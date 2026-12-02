@@ -1,4 +1,39 @@
-# Procédure de publication d’une nouvelle version de Dream+
+# Publication de Dream+ Android TV
+
+## Procédure automatisée (recommandée)
+
+Le dépôt privé `stfagy/dream` contient le code source et le workflow [Android TV — Recette et publication](https://github.com/stfagy/dream/actions/workflows/android-release.yml). Le dépôt public `stfagy/dreamplus-releases` contient les APK distribués aux utilisateurs.
+
+### 1. Recette (aucune publication)
+
+Lancer le workflow sur `master`, avec `mode=recette` (par défaut). Choisir `bump=patch`, `minor` ou `major`. Le script lit la version effectivement annoncée par Heroku et le dernier tag public, puis calcule le prochain versionCode et versionName. Il modifie temporairement le fichier Gradle dans le runner, sans commit de version dans le dépôt source. La compilation utilise le cache Gradle et deux workers, puis signe l'APK avec la clé historique et vérifie le certificat, le package, les versions et les ABI ARM.
+
+Télécharger l'artefact privé `dreamplus-recette` (conservé 30 jours) : `dreamplus.apk`, `release.json` et `CHANGELOG.md`. Tester l'APK sur une TV de recette (le versionCode plus élevé peut empêcher un retour direct à la version précédente). Relire le changelog : il est généré à partir des titres de commits du dépôt source ; ne pas publier de détails internes. Pour la première release automatisée, la base du changelog est la date de la dernière publication ; ensuite le commit source enregistré dans la release sert de référence.
+
+### 2. Promotion en production
+
+Relancer le même workflow sur `master` avec `mode=production` et `recipe_run_id` égal au numéro de l'exécution de recette réussie (visible dans le résumé et l'URL de l'exécution). Le commit source doit être identique ; sinon refaire une recette. Le type d'incrément est ignoré en production. Indiquer le message de mise à jour ; `mandatory=false` est le choix par défaut. Renseigner `release_notes` pour remplacer le changelog automatique si nécessaire. Déclencher cette étape uniquement après validation de la recette et des notes publiques.
+
+La promotion réutilise exactement le même APK signé, sans recompilation. Elle vérifie la cohérence avec la production, prépare une release brouillon, envoie `dreamplus.apk`, vérifie son SHA256, publie la release et contrôle le téléchargement versionné, le lien permanent et Bitly. Ensuite seulement, elle met à jour les quatre variables Heroku et vérifie l'API de version.
+
+En cas d'échec après publication GitHub mais avant confirmation Heroku, relancer la promotion avec **le même artefact, le même commit et les mêmes paramètres**. Ne pas créer une nouvelle recette tant que GitHub et Heroku sont désynchronisés. Une release ou un fichier différent n'est jamais écrasé automatiquement. Un brouillon incomplet avec un asset invalide peut nécessiter une intervention manuelle. Le workflow ne rétrograde pas les versions installées.
+
+### 3. Configuration et liens
+
+Les six secrets sont configurés dans l'environnement GitHub `production` du dépôt privé : `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `RELEASES_TOKEN` et `HEROKU_API_KEY`. Ne jamais les placer dans Git ou les journaux. Le jeton GitHub doit pouvoir écrire les contenus du seul dépôt public ; l'autorisation Heroku doit permettre la lecture et la modification des variables de Dream+.
+
+- [Workflow de recette et publication](https://github.com/stfagy/dream/actions/workflows/android-release.yml)
+- [Dernière release publique](https://github.com/stfagy/dreamplus-releases/releases/latest)
+- [APK permanent](https://github.com/stfagy/dreamplus-releases/releases/latest/download/dreamplus.apk)
+- [Téléchargement Bitly](https://bit.ly/dream-apk)
+- [API de version](https://dreamiptv-1ba73d421171.herokuapp.com/api/app-version/)
+
+---
+
+## Procédure manuelle de secours (historique)
+
+N'utiliser les étapes manuelles suivantes qu'en cas de nécessité, après vérification des versions effectivement distribuées. Ne pas les lancer simultanément avec le workflow automatique. Les exemples de versions ci-dessous sont historiques.
+
 
 Ce document décrit la procédure complète pour publier une nouvelle version de l’application Android TV **Dream+** et permettre sa détection automatique par les téléviseurs déjà équipés de l’application.
 
@@ -30,7 +65,7 @@ Le système de mise à jour fonctionne ainsi :
 Le lien Bitly pointe vers :
 
 ```text
-https://github.com/stfagy/dream/releases/latest/download/dreamplus.apk
+https://github.com/stfagy/dreamplus-releases/releases/latest/download/dreamplus.apk
 ```
 
 Il est donc important que **chaque Release GitHub contienne un fichier nommé exactement `dreamplus.apk`**.
@@ -152,7 +187,7 @@ Rename-Item ".\app-tv-release.apk" "dreamplus.apk"
 Le nom doit rester identique à chaque Release car le lien permanent GitHub est :
 
 ```text
-https://github.com/stfagy/dream/releases/latest/download/dreamplus.apk
+https://github.com/stfagy/dreamplus-releases/releases/latest/download/dreamplus.apk
 ```
 
 ---
@@ -308,7 +343,7 @@ Publish release
 Une fois publiée, vérifier que cette URL télécharge bien l’APK :
 
 ```text
-https://github.com/stfagy/dream/releases/latest/download/dreamplus.apk
+https://github.com/stfagy/dreamplus-releases/releases/latest/download/dreamplus.apk
 ```
 
 Puis vérifier également :
@@ -706,13 +741,13 @@ https://bit.ly/dream-apk
 ## GitHub Release
 
 ```text
-https://github.com/stfagy/dream/releases/latest
+https://github.com/stfagy/dreamplus-releases/releases/latest
 ```
 
 ## APK GitHub direct
 
 ```text
-https://github.com/stfagy/dream/releases/latest/download/dreamplus.apk
+https://github.com/stfagy/dreamplus-releases/releases/latest/download/dreamplus.apk
 ```
 
 ## API de version Dream+
